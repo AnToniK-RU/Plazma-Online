@@ -47,6 +47,7 @@ return [
     'manager_actions' => [
         'processing' => 'Взять в работу',
         'offer_ready' => 'Предложение готово',
+		'offer_ready>processing' => 'Вернуть в работу',
         'completed' => 'Отметить выполненным',
         'cancelled' => 'Отменить заказ',
         'paid' => 'Отметить оплаченным',

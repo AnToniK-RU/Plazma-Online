@@ -11,7 +11,7 @@ class OrderWorkflowService
     private const PROCESSING_TRANSITIONS = [
         'received' => ['processing', 'cancelled'],
         'processing' => ['offer_ready', 'cancelled'],
-        'offer_ready' => ['completed', 'cancelled'],
+        'offer_ready' => ['processing', 'completed', 'cancelled'],
         'completed' => [],
         'cancelled' => [],
     ];
@@ -20,8 +20,8 @@ class OrderWorkflowService
         'unpaid' => ['paid'],
         'paid' => [],
     ];
-	
-	 /**
+
+    /**
      * Статусы обработки, в которые можно перейти из указанного.
      *
      * @return array<int, string>
@@ -39,6 +39,27 @@ class OrderWorkflowService
     public function allowedPaymentTransitions(string $status): array
     {
         return self::PAYMENT_TRANSITIONS[$status] ?? [];
+    }
+
+    /**
+     * Причина, по которой допустимый в принципе переход сейчас невозможен.
+     * null — переход можно выполнять. Используется и страницей, и сервером.
+     */
+    public function processingBlocker(Order $order, string $newStatus): ?string
+    {
+        if ($newStatus === 'offer_ready' && $order->pendingItemsCount() > 0) {
+            return 'Нельзя подготовить предложение, пока есть позиции, ожидающие подбора.';
+        }
+
+        if (
+            $order->processing_status === 'offer_ready'
+            && $newStatus === 'processing'
+            && $order->payment_status === 'paid'
+        ) {
+            return 'Нельзя вернуть в работу оплаченный заказ.';
+        }
+
+        return null;
     }
 
     public function updateProcessingStatus(
@@ -70,6 +91,12 @@ class OrderWorkflowService
             )) {
                 throw ValidationException::withMessages([
                     'processing_status' => 'Недопустимый переход статуса обработки заказа.',
+                ]);
+            }
+
+            if ($blocker = $this->processingBlocker($order, $newStatus)) {
+                throw ValidationException::withMessages([
+                    'processing_status' => $blocker,
                 ]);
             }
 

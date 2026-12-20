@@ -144,8 +144,8 @@
 
                 <div>
                     <div class="text-xs text-slate-500 lg:hidden">Отгрузка</div>
-                    <div class="{{ $item->shipping_eta ? '' : 'text-slate-400' }}">
-                        {{ $item->shipping_eta ?: '—' }}
+                    <div class="{{ $matched && $item->shipping_eta ? '' : 'text-slate-400' }}">
+                        {{ $matched && $item->shipping_eta ? $item->shipping_eta : '—' }}
                     </div>
                 </div>
             </div>

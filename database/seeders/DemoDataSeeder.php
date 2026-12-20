@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\DemoClient;
 use App\Models\Order;
-use App\Models\OrderEvent;
 use App\Models\OrderItem;
+use App\Services\OrderWorkflowService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -69,6 +69,33 @@ class DemoDataSeeder extends Seeder
                         'price' => null,
                     ],
                 ]
+            );
+
+            // Выполненный и оплаченный заказ: проходит весь путь через workflow-сервис,
+            // поэтому в истории остаются настоящие события.
+            $this->createDemoOrder(
+                $client2,
+                '853936',
+                'received',
+                [
+                    [
+                        'name' => 'Муфта НПВХ DN110',
+                        'supplier' => 'Муфта ПВХ DN110 надвижная',
+                        'sku' => 'DEMO-103',
+                        'quantity' => 12,
+                        'price' => 18500,
+                        'eta' => 'Отгружено 15.12.2026',
+                    ],
+                    [
+                        'name' => 'Заглушка DN110',
+                        'supplier' => 'Заглушка ПВХ DN110',
+                        'sku' => 'DEMO-104',
+                        'quantity' => 6,
+                        'price' => 9500,
+                        'eta' => 'Отгружено 15.12.2026',
+                    ],
+                ],
+                ['processing', 'offer_ready', 'paid', 'completed']
             );
         });
     }
@@ -149,11 +176,16 @@ class DemoDataSeeder extends Seeder
         ]);
     }
 
+    /**
+     * @param  array<int, string>  $path  Дальнейший путь заказа через workflow-сервис:
+     *                                    статусы обработки и слово «paid» для оплаты.
+     */
     private function createDemoOrder(
         DemoClient $client,
         string $number,
         string $status,
-        array $items
+        array $items,
+        array $path = []
     ): void {
         $order = Order::firstOrCreate(
             ['number' => $number],
@@ -187,9 +219,9 @@ class DemoDataSeeder extends Seeder
                 'quantity' => $item['quantity'],
                 'unit' => 'шт.',
                 'unit_price_kopecks' => $item['price'],
-                'shipping_eta' => $item['price'] === null
-                    ? null
-                    : '2-3 рабочих дня после оплаты',
+                'shipping_eta' => $item['eta'] ?? (
+                    $item['price'] === null ? null : '2-3 рабочих дня после оплаты'
+                ),
             ]);
         }
 
@@ -199,5 +231,15 @@ class DemoDataSeeder extends Seeder
             'actor_type' => 'system',
             'actor_label' => 'Система',
         ]);
+
+        $workflow = app(OrderWorkflowService::class);
+
+        foreach ($path as $step) {
+            if ($step === 'paid') {
+                $workflow->updatePaymentStatus($order, 'paid', 'manager', 'Менеджер');
+            } else {
+                $workflow->updateProcessingStatus($order, $step, null, 'manager', 'Менеджер');
+            }
+        }
     }
 }

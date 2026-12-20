@@ -10,13 +10,9 @@ use Illuminate\View\View;
 class DemoController extends Controller
 {
     public function client(
-        string $slug,
+        DemoClient $client,
         OrderCalculationService $calculator
     ): View {
-        $client = DemoClient::query()
-            ->where('slug', $slug)
-            ->firstOrFail();
-
         $orders = $client->orders()
             ->withCount('items')
             ->latest()
@@ -29,6 +25,23 @@ class DemoController extends Controller
         }
 
         return view('demo.client.orders', compact('client', 'orders'));
+    }
+
+    public function order(
+        DemoClient $client,
+        Order $order,
+        OrderCalculationService $calculator
+    ): View {
+        $order->load('items');
+
+        return view('demo.client.order', [
+            'client' => $client,
+            'order' => $order,
+            'events' => $order->events()->latest('id')->get(),
+            'totalKopecks' => $calculator->totalKopecks($order),
+            'matchedCount' => $calculator->matchedItemsCount($order),
+            'pendingCount' => $calculator->pendingItemsCount($order),
+        ]);
     }
 
     public function manager(OrderCalculationService $calculator): View

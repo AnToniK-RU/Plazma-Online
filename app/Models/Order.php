@@ -19,6 +19,7 @@ class Order extends Model
         'payer_kpp',
         'payer_address',
         'payer_email',
+        'payer_note',
         'payer_is_fictional',
         'invoice_number',
         'invoice_is_training',

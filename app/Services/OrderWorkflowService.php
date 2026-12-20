@@ -20,6 +20,26 @@ class OrderWorkflowService
         'unpaid' => ['paid'],
         'paid' => [],
     ];
+	
+	 /**
+     * Статусы обработки, в которые можно перейти из указанного.
+     *
+     * @return array<int, string>
+     */
+    public function allowedProcessingTransitions(string $status): array
+    {
+        return self::PROCESSING_TRANSITIONS[$status] ?? [];
+    }
+
+    /**
+     * Статусы оплаты, в которые можно перейти из указанного.
+     *
+     * @return array<int, string>
+     */
+    public function allowedPaymentTransitions(string $status): array
+    {
+        return self::PAYMENT_TRANSITIONS[$status] ?? [];
+    }
 
     public function updateProcessingStatus(
         Order $order,

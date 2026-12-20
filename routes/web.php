@@ -1,16 +1,33 @@
 <?php
 
 use App\Http\Controllers\DemoController;
+use App\Http\Controllers\ManagerOrderController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return redirect('/demo/client/client-1');
-});
+Route::view('/', 'home')->name('home');
 
 Route::prefix('demo')->group(function () {
-    Route::get('/client/{slug}', [DemoController::class, 'client'])
+    // Кабинет клиента: только чтение. Изменяющих маршрутов здесь быть не должно.
+    Route::get('/client/{client}', [DemoController::class, 'client'])
+        ->whereNumber('client')
         ->name('demo.client.orders');
 
+    // {order:number} ищет заказ по номеру, scopeBindings() — только среди заказов этого клиента.
+    Route::get('/client/{client}/orders/{order:number}', [DemoController::class, 'order'])
+        ->whereNumber('client')
+        ->scopeBindings()
+        ->name('demo.client.order');
+
+    // Кабинет менеджера: все изменяющие маршруты живут только здесь.
     Route::get('/manager', [DemoController::class, 'manager'])
         ->name('demo.manager.orders');
+
+    Route::get('/manager/orders/{order:number}', [ManagerOrderController::class, 'show'])
+        ->name('demo.manager.order');
+
+    Route::post('/manager/orders/{order:number}/processing-status', [ManagerOrderController::class, 'updateProcessing'])
+        ->name('demo.manager.order.processing');
+
+    Route::post('/manager/orders/{order:number}/payment-status', [ManagerOrderController::class, 'updatePayment'])
+        ->name('demo.manager.order.payment');
 });

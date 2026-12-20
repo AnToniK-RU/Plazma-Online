@@ -11,43 +11,36 @@
 
 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     @forelse ($orders as $order)
-        <div class="border-b border-slate-200 p-5 last:border-b-0">
+        <a href="{{ route('demo.client.order', [$client, $order->number]) }}"
+           class="block border-b border-slate-200 p-5 last:border-b-0 hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-700">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <div class="text-lg font-semibold">
-                        Заказ №{{ $order->number }}
-                    </div>
-
+                    <div class="text-lg font-semibold">Заказ №{{ $order->number }}</div>
                     <div class="mt-1 text-sm text-slate-500">
                         {{ $order->created_at->format('d.m.Y H:i') }}
                     </div>
                 </div>
 
                 <div class="text-right">
-                    <div class="text-lg font-bold">
-                        {{ number_format($order->total_kopecks / 100, 2, ',', ' ') }} ₽
-                    </div>
-                    <div class="mt-1 text-sm text-slate-500">
-                        Предварительная сумма
-                    </div>
+                    @if ($order->matched_count > 0)
+                        <div class="text-lg font-bold">
+                            {{ \App\Support\Money::format($order->total_kopecks) }}
+                        </div>
+                        <div class="mt-1 text-sm text-slate-500">
+                            {{ $order->pending_count > 0 ? 'Предварительная сумма' : 'Сумма заказа' }}
+                        </div>
+                    @else
+                        <div class="text-sm text-slate-500">Сумма появится после подбора</div>
+                    @endif
                 </div>
             </div>
 
-            <div class="mt-5 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">
-                <div>
-                    <span class="text-slate-500">Обработка:</span>
-                    <span class="ml-1 font-medium">{{ $order->processing_status }}</span>
-                </div>
-
-                <div>
-                    <span class="text-slate-500">Оплата:</span>
-                    <span class="ml-1 font-medium">{{ $order->payment_status }}</span>
-                </div>
-
-                <div>
-                    <span class="text-slate-500">Позиции:</span>
-                    <span class="ml-1 font-medium">{{ $order->matched_count }} из {{ $order->items_count }}</span>
-                </div>
+            <div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                <x-status-badge type="processing" :status="$order->processing_status" />
+                <x-status-badge type="payment" :status="$order->payment_status" />
+                <span class="text-slate-500">
+                    Подобрано <span class="font-medium text-slate-900">{{ $order->matched_count }} из {{ $order->items_count }}</span>
+                </span>
             </div>
 
             @if ($order->pending_count > 0)
@@ -56,7 +49,7 @@
                     Итоговая сумма может измениться.
                 </div>
             @endif
-        </div>
+        </a>
     @empty
         <div class="p-10 text-center text-slate-500">
             Заказов пока нет.

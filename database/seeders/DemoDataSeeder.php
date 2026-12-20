@@ -1,0 +1,203 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\DemoClient;
+use App\Models\Order;
+use App\Models\OrderEvent;
+use App\Models\OrderItem;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+class DemoDataSeeder extends Seeder
+{
+    public function run(): void
+    {
+        DB::transaction(function () {
+            $client1 = DemoClient::firstOrCreate(
+                ['slug' => 'client-1'],
+                ['name' => 'Демонстрационный покупатель 1']
+            );
+
+            $client2 = DemoClient::firstOrCreate(
+                ['slug' => 'client-2'],
+                ['name' => 'Демонстрационный покупатель 2']
+            );
+
+            $this->importSourceOrder($client1);
+
+            $this->createDemoOrder(
+                $client2,
+                '853934',
+                'offer_ready',
+                [
+                    [
+                        'name' => 'Труба НПВХ SN4 DN110, 3 м',
+                        'supplier' => 'Труба ПВХ DN110 SN4, 3000 мм',
+                        'sku' => 'DEMO-101',
+                        'quantity' => 10,
+                        'price' => 203800,
+                    ],
+                    [
+                        'name' => 'Отвод DN110 45°',
+                        'supplier' => 'Отвод ПВХ DN110, 45°',
+                        'sku' => 'DEMO-102',
+                        'quantity' => 8,
+                        'price' => 41000,
+                    ],
+                ]
+            );
+
+            $this->createDemoOrder(
+                $client2,
+                '853935',
+                'received',
+                [
+                    [
+                        'name' => 'Труба НПВХ SN4 DN160, 3 м',
+                        'supplier' => null,
+                        'sku' => null,
+                        'quantity' => 6,
+                        'price' => null,
+                    ],
+                    [
+                        'name' => 'Тройник DN160/110 45°',
+                        'supplier' => null,
+                        'sku' => null,
+                        'quantity' => 4,
+                        'price' => null,
+                    ],
+                ]
+            );
+        });
+    }
+
+    private function importSourceOrder(DemoClient $client): void
+    {
+        $path = base_path('order.json');
+
+        if (! file_exists($path)) {
+            throw new RuntimeException('Не найден файл order.json в корне проекта.');
+        }
+
+        $data = json_decode(
+            file_get_contents($path),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $order = Order::firstOrCreate(
+            ['number' => $data['number']],
+            [
+                'demo_client_id' => $client->id,
+                'currency' => $data['currency'],
+                'processing_status' => 'processing',
+                'payment_status' => $data['paymentStatus'],
+                'payer_name' => $data['payer']['name'],
+                'payer_inn' => $data['payer']['inn'],
+                'payer_kpp' => $data['payer']['kpp'],
+                'payer_address' => $data['payer']['address'],
+                'payer_email' => $data['payer']['email'],
+                'payer_is_fictional' => $data['payer']['isFictional'],
+                'payer_note' => $data['payer']['note'] ?? null,
+                'invoice_number' => $data['invoice']['number'],
+                'invoice_is_training' => $data['invoice']['isTraining'],
+                'invoice_note' => $data['invoice']['note'],
+                'processing_note' => $data['processingNote'] ?? null,
+            ]
+        );
+
+        if (! $order->wasRecentlyCreated) {
+            return;
+        }
+
+        $calculatedTotal = 0;
+
+        foreach ($data['items'] as $index => $item) {
+            OrderItem::create([
+                'order_id' => $order->id,
+                'source_item_id' => $item['id'],
+                'sort_order' => $index,
+                'client_name' => $item['clientName'],
+                'matching_status' => $item['status'],
+                'supplier_name' => $item['supplierName'],
+                'supplier_sku' => $item['supplierSku'],
+                'quantity' => $item['quantity'],
+                'unit' => $item['unit'],
+                'unit_price_kopecks' => $item['unitPriceKopecks'],
+                'shipping_eta' => $item['shippingEta'],
+            ]);
+
+            if ($item['status'] === 'matched' && $item['unitPriceKopecks'] !== null) {
+                $calculatedTotal += $item['quantity'] * $item['unitPriceKopecks'];
+            }
+        }
+
+        if ($calculatedTotal !== (int) $data['totalKopecks']) {
+            throw new RuntimeException(
+                "Контрольная сумма заказа {$data['number']} не совпадает с order.json."
+            );
+        }
+
+        $order->events()->create([
+            'event_type' => 'order_imported',
+            'description' => 'Заявка импортирована из исходных учебных данных.',
+            'actor_type' => 'system',
+            'actor_label' => 'Система',
+        ]);
+    }
+
+    private function createDemoOrder(
+        DemoClient $client,
+        string $number,
+        string $status,
+        array $items
+    ): void {
+        $order = Order::firstOrCreate(
+            ['number' => $number],
+            [
+                'demo_client_id' => $client->id,
+                'currency' => 'RUB',
+                'processing_status' => $status,
+                'payment_status' => 'unpaid',
+                'payer_name' => $client->name,
+                'payer_is_fictional' => true,
+                'payer_note' => 'Вымышленные демонстрационные реквизиты.',
+                'invoice_number' => 'DEMO-' . $number,
+                'invoice_is_training' => true,
+                'invoice_note' => 'Учебный счёт. Не для реальных платежей.',
+                'processing_note' => 'Демонстрационный заказ.',
+            ]
+        );
+
+        if (! $order->wasRecentlyCreated) {
+            return;
+        }
+
+        foreach ($items as $index => $item) {
+            OrderItem::create([
+                'order_id' => $order->id,
+                'sort_order' => $index,
+                'client_name' => $item['name'],
+                'matching_status' => $item['price'] === null ? 'pending' : 'matched',
+                'supplier_name' => $item['supplier'],
+                'supplier_sku' => $item['sku'],
+                'quantity' => $item['quantity'],
+                'unit' => 'шт.',
+                'unit_price_kopecks' => $item['price'],
+                'shipping_eta' => $item['price'] === null
+                    ? null
+                    : '2-3 рабочих дня после оплаты',
+            ]);
+        }
+
+        $order->events()->create([
+            'event_type' => 'order_created',
+            'description' => 'Создан демонстрационный заказ.',
+            'actor_type' => 'system',
+            'actor_label' => 'Система',
+        ]);
+    }
+}

@@ -3,6 +3,7 @@
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ManagerOrderController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\InvoiceController;
 
 Route::view('/', 'home')->name('home');
 
@@ -17,6 +18,18 @@ Route::prefix('demo')->group(function () {
         ->whereNumber('client')
         ->scopeBindings()
         ->name('demo.client.order');
+	
+	// Только версия заказа для polling. GET, чужой заказ даёт 404 (scopeBindings).
+    Route::get('/client/{client}/orders/{order:number}/state', [DemoController::class, 'orderState'])
+        ->whereNumber('client')
+        ->scopeBindings()
+        ->name('demo.client.order.state');
+
+	// PDF-счёт. GET, чужой заказ даёт 404 (scopeBindings).
+    Route::get('/client/{client}/orders/{order:number}/invoice', [InvoiceController::class, 'download'])
+        ->whereNumber('client')
+        ->scopeBindings()
+        ->name('demo.client.order.invoice');
 
     // Кабинет менеджера: все изменяющие маршруты живут только здесь.
     Route::get('/manager', [DemoController::class, 'manager'])

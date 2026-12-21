@@ -79,4 +79,21 @@ class Order extends Model
             ->where('matching_status', 'pending')
             ->count();
     }
+	
+	
+    /**
+     * Счёт можно скачать, если подобрана хотя бы одна позиция и заказ не отменён.
+     */
+    public function invoiceAvailable(int $matchedCount): bool
+    {
+        return $matchedCount > 0 && $this->processing_status !== 'cancelled';
+    }
+
+    /**
+     * Счёт предварительный, пока идёт подбор или остались позиции без подбора.
+     */
+    public function invoiceIsPreliminary(int $pendingCount): bool
+    {
+        return $this->processing_status === 'processing' || $pendingCount > 0;
+    }
 }

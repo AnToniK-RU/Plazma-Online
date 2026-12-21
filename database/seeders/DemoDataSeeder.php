@@ -12,6 +12,13 @@ use RuntimeException;
 
 class DemoDataSeeder extends Seeder
 {
+	// Вымышленные реквизиты демонстрационного покупателя 2 (для заказов 853934–853936).
+    private const DEMO_REQUISITES = [
+        'payer_inn' => '7700000002',
+        'payer_kpp' => '770001001',
+        'payer_address' => '101000, г. Москва, ул. Демонстрационная, д. 2, офис 5',
+        'payer_email' => 'client2@example.com',
+    ];
     public function run(): void
     {
         DB::transaction(function () {
@@ -201,10 +208,22 @@ class DemoDataSeeder extends Seeder
                 'invoice_is_training' => true,
                 'invoice_note' => 'Учебный счёт. Не для реальных платежей.',
                 'processing_note' => 'Демонстрационный заказ.',
-            ]
+            ] + self::DEMO_REQUISITES
         );
 
         if (! $order->wasRecentlyCreated) {
+            // Уже существующий заказ не меняем, кроме пустых реквизитов
+            // (их добавили позже, а на сервере заказы уже есть).
+            $missing = array_filter(
+                self::DEMO_REQUISITES,
+                fn (string $value, string $field) => blank($order->{$field}),
+                ARRAY_FILTER_USE_BOTH
+            );
+
+            if ($missing !== []) {
+                $order->update($missing);
+            }
+
             return;
         }
 

@@ -41,6 +41,20 @@
     </div>
 </div>
 
+{{-- Автообновление --}}
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500"
+     x-data="orderPoller(@js([
+         'url' => route('demo.client.order.state', [$client, $order->number], false),
+         'version' => $order->version,
+     ]))">
+    <span x-text="statusText">Страница обновляется автоматически.</span>
+
+    <button type="button" @click="refresh()" :disabled="checking"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:opacity-50">
+        Обновить сейчас
+    </button>
+</div>
+
 {{-- Состояние обработки --}}
 <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
     <h2 class="sr-only">Состояние обработки</h2>
@@ -190,6 +204,25 @@
                 <dd class="mt-0.5 font-medium">{{ $order->invoice_number }}</dd>
             </dl>
         @endif
+		
+        <div class="mt-5">
+            @if ($order->invoiceAvailable($matchedCount))
+                <a href="{{ route('demo.client.order.invoice', [$client, $order->number]) }}"
+                   class="inline-flex items-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+                    Скачать счёт (PDF)
+                </a>
+
+                @if ($order->invoiceIsPreliminary($pendingCount))
+                    <p class="mt-2 text-sm text-amber-800">
+                        Счёт предварительный: подбор ещё не завершён, итоговая сумма может измениться.
+                    </p>
+                @endif
+            @elseif ($current === 'cancelled')
+                <p class="text-sm text-slate-500">Заказ отменён, счёт недоступен.</p>
+            @else
+                <p class="text-sm text-slate-500">Счёт станет доступен, когда менеджер подберёт хотя бы одну позицию.</p>
+            @endif
+        </div>
 
         @if ($order->invoice_note)
             <p class="mt-4 text-sm leading-relaxed text-slate-500">{{ $order->invoice_note }}</p>

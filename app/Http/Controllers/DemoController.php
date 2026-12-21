@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Services\OrderCalculationService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Http\JsonResponse;
 
 class DemoController extends Controller
 {
@@ -83,5 +84,16 @@ class DemoController extends Controller
             'filterProcessing' => $processing,
             'filterPayment' => $payment,
         ]);
+    }
+	
+    /**
+     * Компактный ответ для polling: только версия заказа.
+     * $client нужен в сигнатуре, иначе scopeBindings() не сработает и чужой заказ откроется.
+     */
+    public function orderState(DemoClient $client, Order $order): JsonResponse
+    {
+        return response()
+            ->json(['version' => $order->version])
+            ->header('Cache-Control', 'no-store');
     }
 }

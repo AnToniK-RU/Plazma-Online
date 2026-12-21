@@ -1,58 +1,257 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Plazma-Online — кабинет покупателя (прототип)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Прототип кабинета покупателя торговой компании PLAZMA по тестовому заданию (`brief.md`).
+Клиент видит, как обрабатывается его заявка, что подобрано и сколько это стоит, и может скачать PDF-счёт.
+Сверх обязательной части добавлен кабинет менеджера: через него можно менять статусы и подбор и сразу видеть, как меняется кабинет клиента.
 
-## About Laravel
+- Демо: https://plazma.docswork.ru/
+- Репозиторий: https://github.com/AnToniK-RU/Plazma-Online/
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Все данные учебные и вымышленные. Реальной оплаты и интеграции с учётной системой нет. Счёт не предназначен для оплаты.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Как посмотреть демо
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Входа в аккаунт нет: роль определяется адресом (подробнее в разделе «Демо-доступ без авторизации»).
 
-## Learning Laravel
+| Адрес | Что это |
+|---|---|
+| `/` | Главная со ссылками на кабинеты |
+| `/demo/client/1` | Кабинет клиента 1 (заявка №853933 из `order.json`) |
+| `/demo/client/2` | Кабинет клиента 2 (три демонстрационных заказа в разных состояниях) |
+| `/demo/manager` | Кабинет менеджера: список заказов с фильтром по статусам |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Демонстрационные заказы:
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Заказ | Клиент | Обработка | Оплата | Что показывает |
+|---|---|---|---|---|
+| 853933 | 1 | Подбираем товары | Не оплачен | Импорт из `order.json`: 10 позиций, 9 подобраны, итог 131 786 ₽, одна позиция ждёт подбора |
+| 853934 | 2 | Предложение готово | Не оплачен | Состояние «требуется ваше действие», счёт без пометки «предварительный» |
+| 853935 | 2 | Заявка получена | Не оплачен | Все позиции ждут подбора, суммы нет, счёта нет |
+| 853936 | 2 | Заказ выполнен | Оплачен | Завершённый заказ с полной историей событий |
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+**Как увидеть работу статусов.** Откройте заказ клиента 2 №853935 в одном окне, а в другом — тот же заказ в кабинете менеджера (`/demo/manager/orders/853935`) и нажмите «Взять в работу». В течение нескольких секунд страница клиента обновится сама.
 
-## Agentic Development
+## Что реализовано
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+**Кабинет клиента** (только чтение)
+- список заказов и страница заказа с номером, реквизитами плательщика, трекером этапов и описанием текущего состояния;
+- блок «Требуется ваше действие», когда предложение готово и не оплачено;
+- таблица позиций: «Вы заказали» рядом с «Предложением поставщика», количество и единица, цена, сумма по позиции, срок отгрузки; на телефоне строки раскладываются карточками;
+- неподобранные позиции помечены «Ожидает подбора», в итог не входят и не выглядят бесплатными; под итогом объяснено, что сумма ещё может измениться;
+- история заказа и примечание менеджера;
+- автообновление страницы при изменении заказа и кнопка «Обновить сейчас»;
+- кнопка «Скачать счёт (PDF)».
 
-```bash
-composer require laravel/boost --dev
+**Кабинет менеджера**
+- список заказов с фильтрами по статусу обработки и оплаты;
+- смена статуса обработки и оплаты только по допустимым переходам;
+- правка подбора позиции (товар поставщика, артикул, количество, цена, срок отгрузки) с пересчётом суммы;
+- комментарий для клиента;
+- история всех изменений.
 
-php artisan boost:install
+**PDF-счёт**
+- формируется заново при каждом запросе (`barryvdh/laravel-dompdf`), кириллица работает;
+- повторяет оформление учебного `invoice-demo.pdf`: шапка о вымышленных данных, поставщик, плательщик, таблица подобранных позиций, итог, перечень неподобранных позиций, статус оплаты;
+- пока подбор не завершён, счёт помечен как предварительный;
+- доступен, если подобрана хотя бы одна позиция и заказ не отменён (иначе кнопки нет, а прямой адрес даёт 404).
+
+## Статусы и переходы: почему так
+
+Покупателю нужно отвечать на три разных вопроса, поэтому в модели три независимых статуса.
+
+**1. Статус обработки заявки** (что делает с ней компания):
+
+| Код | Название для покупателя | Смысл |
+|---|---|---|
+| `received` | Заявка получена | Заявка принята, менеджер ещё не взял её в работу |
+| `processing` | Подбираем товары | Менеджер подбирает товары поставщиков и считает цены, итог может измениться |
+| `offer_ready` | Предложение готово | Подбор завершён, от покупателя ждут проверки и оплаты |
+| `completed` | Заказ выполнен | Конечный статус |
+| `cancelled` | Заказ отменён | Конечный статус |
+
+```mermaid
+stateDiagram-v2
+    state "Заявка получена" as received
+    state "Подбираем товары" as processing
+    state "Предложение готово" as offer_ready
+    state "Заказ выполнен" as completed
+    state "Заказ отменён" as cancelled
+
+    [*] --> received
+    received --> processing
+    received --> cancelled
+    processing --> offer_ready
+    processing --> cancelled
+    offer_ready --> processing
+    offer_ready --> completed
+    offer_ready --> cancelled
+    completed --> [*]
+    cancelled --> [*]
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Причины выбора:
+- **Цепочка из четырёх этапов** (получена → подбираем → готово → выполнено) понятна без пояснений и отвечает на вопросы «что сейчас», «что уже пройдено» и «что дальше». Отмена в цепочку не входит: это выход из процесса, а не этап; для неё показывается отдельное состояние.
+- **`offer_ready → processing`** разрешён: менеджер может заметить ошибку в предложении и вернуть заказ в работу. Для оплаченного заказа возврат запрещён, чтобы нельзя было менять то, за что уже заплатили.
+- **`completed` и `cancelled` конечные:** выполненный или отменённый заказ не «оживает», история остаётся достоверной.
+- **В `offer_ready` нельзя перейти, пока есть позиции без подбора:** «готовое предложение» с дырами вводило бы покупателя в заблуждение.
+- **Позиции можно менять только в `processing`:** покупатель не должен видеть, как под ним меняется «готовое» предложение.
 
-## Contributing
+**2. Статус оплаты** (`unpaid → paid`) отделён от обработки: оплата не означает выполнения, а выполнение не означает оплаты. Переход только один и необратимый.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+**3. Статус подбора позиции** (`matched` / `pending`) вычисляется автоматически: позиция подобрана, если указаны товар поставщика и цена. Так нельзя получить «подобранную позицию без цены» и случайно сделать товар «бесплатным».
 
-## Code of Conduct
+Все проверки выполняются **на сервере** (`OrderWorkflowService`, `OrderItemService`); интерфейс только скрывает недопустимые кнопки. Недопустимый запрос отклоняется с ошибкой, и это покрыто тестами.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Названия и описания статусов хранятся в `config/plazma.php`, а не в шаблонах.
 
-## Security Vulnerabilities
+## Деньги и суммы
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+- Все суммы хранятся целыми **копейками**, `float` нигде не используется. Ввод «1 234,50» превращается в 123450 строковой арифметикой.
+- Итог считается **на сервере** как сумма `количество × цена` только по подобранным позициям с ценой. Неподобранные позиции в итог не входят.
+- При импорте `order.json` сидер сверяет рассчитанный итог с контрольным значением из файла (131 786 ₽) и падает при расхождении.
+- Каждое изменение заказа увеличивает `orders.version` и пишет событие в `order_events`. Версия используется для автообновления страницы клиента.
 
-## License
+## Стек и почему
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| Что | Выбор | Почему |
+|---|---|---|
+| Фреймворк | Laravel 13 (PHP 8.4 на сервере) | Миграции, валидация, тестирование и шаблоны из коробки; монолит проще развернуть и объяснить, чем отдельные фронтенд и API |
+| Шаблоны | Blade | Страницы в основном статические и читаются на сервере; SPA здесь не нужен |
+| Интерактивность | Alpine.js (только для автообновления) | Достаточно ~60 строк, без сборки отдельного фронтенда |
+| Стили | Tailwind CSS 4 + Vite | Быстро получается аккуратная адаптивная вёрстка |
+| БД | SQLite локально, MariaDB на сервере | Запросы и миграции написаны так, чтобы работать в обеих |
+| PDF | `barryvdh/laravel-dompdf` | Чистый PHP, не требует внешних бинарников, кириллица через шрифт DejaVu Sans |
+| Тесты | PHPUnit (77 тестов) | Основная страховка при быстрой разработке |
+
+Сознательно **не использовались** очереди, Redis, WebSockets, Docker, постоянные Node-процессы: для прототипа на скромном сервере (около 1 ГБ RAM) они только усложнили бы развёртывание.
+
+### Автообновление
+
+Страница заказа клиента раз в 7 секунд запрашивает у сервера только номер версии заказа (`GET .../state`, ответ вида `{"version": 5}`). Если версия изменилась, страница перезагружается целиком. На скрытой вкладке опрос приостанавливается, при возврате проверка идёт сразу. Есть кнопка «Обновить сейчас». Полная перезагрузка выбрана как самый простой вариант: страница клиента только читает данные, поэтому ничего не теряется, а вёрстка остаётся в одном шаблоне, без второй копии на JavaScript.
+
+### Структура кода
+
+```
+app/Http/Controllers/   DemoController, ManagerOrderController, InvoiceController
+app/Services/           OrderWorkflowService (переходы), OrderItemService (правка позиций), OrderCalculationService (суммы)
+app/Models/             DemoClient, Order, OrderItem, OrderEvent
+app/Support/Money.php   формат и разбор денег (копейки)
+config/plazma.php       названия и описания статусов, тексты счёта
+database/seeders/       DemoDataSeeder (идемпотентный)
+resources/views/        demo/client, demo/manager, pdf/invoice, components
+resources/js/app.js     Alpine-компонент автообновления
+tests/                  Unit и Feature тесты
+```
+
+## Демо-доступ без авторизации и его границы
+
+Настоящей авторизации нет. Это **демонстрационная модель**, выбранная, чтобы проверяющий мог открыть любой кабинет по прямой ссылке:
+
+- роль и клиент определяются адресом (`/demo/client/1`, `/demo/client/2`, `/demo/manager`), а не сессией;
+- изоляция клиентов: страница заказа ищет заказ только среди заказов клиента из адреса, поэтому чужой заказ даёт 404 (`scopeBindings()`); это покрыто тестами;
+- у клиентских адресов нет изменяющих маршрутов, все `POST` живут только под `/demo/manager/...`; тест перебирает все маршруты и падает, если изменяющий маршрут окажется вне этого префикса;
+- **кабинет менеджера открыт любому, у кого есть ссылка**, и любой посетитель демо может менять статусы и цены. В реальном продукте это недопустимо (см. «Идеи для серверной части»).
+
+Демо-данные можно вернуть к исходным состояниям (на сервере, в каталоге проекта):
+
+```bash
+php artisan migrate:fresh --force
+php artisan db:seed --class=DemoDataSeeder --force
+```
+
+## Локальный запуск
+
+Нужны PHP 8.4+ (с расширениями `dom`, `mbstring`, `sqlite`), Composer и Node.js.
+
+```bash
+git clone https://github.com/AnToniK-RU/Plazma-Online.git
+cd Plazma-Online
+
+composer install
+npm install
+
+cp .env.example .env
+php artisan key:generate
+
+php artisan migrate            # при вопросе о создании файла SQLite ответьте «yes»
+php artisan db:seed --class=DemoDataSeeder
+
+npm run dev                    # в одном терминале
+php artisan serve              # в другом; откройте http://localhost:8000
+```
+
+В `.env` по умолчанию используется SQLite. Для московского времени в истории заказов добавьте `APP_TIMEZONE=Europe/Moscow`.
+
+Тесты (SQLite в памяти):
+
+```bash
+php artisan test
+```
+
+## Публикация на сервере
+
+Развёрнуто на Debian 13: Nginx, PHP-FPM 8.4, MariaDB, HTTPS; сессии хранятся в БД. Воспроизводимые шаги:
+
+1. **На своей машине** соберите фронтенд и убедитесь, что нет файла `public/hot`:
+   ```bash
+   npm run build
+   ```
+2. **Загрузите на сервер** (SFTP/WinSCP) исходники: `app/`, `bootstrap/`, `config/`, `database/`, `public/` (вместе с `public/build/`), `resources/`, `routes/`, `artisan`, `composer.json`, `composer.lock`, `order.json`.
+   Не загружайте `.env`, `vendor/`, `node_modules/`, `storage/`, `tests/`, `.git`, файл SQLite, `public/hot`.
+3. **Настройте веб-сервер:** корень сайта — каталог `public/`, обработка PHP через PHP-FPM, HTTPS.
+4. **Создайте базу MariaDB и `.env`** на сервере (по образцу `.env.example`):
+   ```
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://<ваш-домен>
+   APP_TIMEZONE=Europe/Moscow
+   DB_CONNECTION=mariadb
+   DB_DATABASE=...  DB_USERNAME=...  DB_PASSWORD=...
+   SESSION_DRIVER=database
+   ```
+   Затем `php artisan key:generate`.
+5. **Установите зависимости и подготовьте приложение:**
+   ```bash
+   composer install --no-dev --optimize-autoloader
+   mkdir -p storage/fonts
+   chown -R www-data:www-data storage bootstrap/cache
+   php artisan migrate --force
+   php artisan db:seed --class=DemoDataSeeder --force
+   php artisan optimize:clear
+   ```
+6. **Проверка:** главная, кабинет клиента 1 (итог 131 786 ₽), скачивание PDF, смена статуса менеджером и появление изменения у клиента, 404 на несуществующих адресах. При ошибках смотрите `storage/logs/laravel.log`.
+
+Автотесты идут на SQLite, поэтому совместимость с MariaDB проверяется ручным прогоном на сервере.
+
+## Использование AI
+
+Задание выполнено с помощью AI-инструментов, поэтому описываю, как именно:
+
+- **Планирование** (состав функций, модель статусов, порядок работ) — ChatGPT.
+- **Написание кода** — Claude (Sonnet 5.5, средний режим рассуждений) через веб-интерфейс: работа велась по шагам, на каждый шаг приходили готовые файлы и способ проверки.
+- **Дополнительный обзор** — DeepSeek: крупные изменения прогонялись через него как второй взгляд. Так был найден, например, баг в обработке изменения цены позиции.
+- Все инструменты использовались в бесплатных веб-версиях.
+
+Как контролировалось качество: из-за ограниченного времени код просматривался бегло, поэтому основная страховка — **автотесты** (77 штук: деньги, переходы статусов, изоляция клиентов, пересчёт сумм, PDF, автообновление) и **ручной прогон** каждого сценария в браузере после каждого шага. Архитектурные решения (статусы, переходы, копейки вместо float, серверная валидация, ограничения демо-доступа) обсуждались и подтверждались явно, а не принимались «как сгенерировалось».
+
+## Ограничения прототипа
+
+- Нет настоящей авторизации и разграничения прав; кабинет менеджера открыт всем (см. выше).
+- Нет интеграции с учётной системой, реальной оплаты и банковских реквизитов; отдельного учёта НДС нет.
+- PDF-счёт упрощён по образцу учебного документа: у поставщика нет ИНН и банковских данных.
+- Менеджер может отметить заказ оплаченным независимо от статуса обработки (в том числе у отменённого заказа): статусы намеренно независимы, дополнительных ограничений не добавлено.
+- У заказа один актуальный комментарий менеджера, а не лента сообщений; прошлые версии видны в истории.
+- Автообновление — опрос раз в несколько секунд с перезагрузкой страницы, а не push-уведомления.
+- Расчёт итога по заказу реализован в двух местах (`Order` и `OrderCalculationService`); дубль известен и не влияет на результат.
+- Автотесты не запускались против MariaDB.
+
+## Идеи для серверной части (необязательное дополнение)
+
+Если развивать прототип в продукт:
+
+- **Права доступа:** вход покупателей и сотрудников, клиент привязан к организации, доступ к заказам через политики (`Policy`); у менеджеров роли.
+- **Хранение заявок:** таблицы заказов, позиций и событий уже есть; нужны вложения, справочник товаров поставщиков, связь с организациями.
+- **Интеграция с учётной системой:** приём заявок и обновление подбора через защищённый API или обмен по расписанию (очередь), идемпотентные обновления по номеру заявки и версии.
+- **Счета:** выставляются учётной системой, а кабинет хранит и отдаёт готовый PDF и номер; повторное скачивание — тот же документ, а не новая генерация.
+- **Уведомления:** почта или push вместо опроса; для живых обновлений — SSE или WebSockets.
+- **Эксплуатация:** очередь для писем и тяжёлых PDF, мониторинг, резервные копии, тесты на реальной СУБД в CI.

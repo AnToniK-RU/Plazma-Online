@@ -105,6 +105,29 @@
     </section>
 </div>
 
+{{-- Комментарий для клиента --}}
+<section class="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <h2 class="text-lg font-semibold">Комментарий для клиента</h2>
+    <p class="mt-1 text-sm text-slate-600">
+        Клиент увидит его на странице заказа как «Примечание к заказу». Пустой текст удалит комментарий.
+    </p>
+
+    @error('processing_note')
+        <p role="alert" class="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{{ $message }}</p>
+    @enderror
+
+    <form method="POST" action="{{ route('demo.manager.order.note', $order->number) }}" class="mt-4">
+        @csrf
+        <label for="processing_note" class="sr-only">Комментарий для клиента</label>
+        <textarea id="processing_note" name="processing_note" rows="4" maxlength="1000" class="{{ $input }}">{{ old('processing_note', $order->processing_note) }}</textarea>
+
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <span class="text-xs text-slate-500">До 1000 символов</span>
+            <button type="submit" class="{{ $primary }}">Сохранить комментарий</button>
+        </div>
+    </form>
+</section>
+
 {{-- Состав и подбор --}}
 <section class="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
     <div class="flex flex-wrap items-start justify-between gap-4">
@@ -215,11 +238,13 @@
                 </div>
 
                 @if ($bagErrors)
-                    <ul class="mt-3 space-y-1 text-sm text-red-700">
-                        @foreach ($bagErrors->all() as $message)
-                            <li>{{ $message }}</li>
-                        @endforeach
-                    </ul>
+                    <div role="alert" class="mt-3 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
+                        <ul class="space-y-1">
+                            @foreach ($bagErrors->all() as $message)
+                                <li>{{ $message }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
                 @endif
 
                 <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -253,4 +278,9 @@
         <x-order-history :events="$events" />
     </div>
 </section>
+
+<script>
+    document.querySelector('[role="alert"]')?.scrollIntoView({ block: 'center' });
+</script>
+
 @endsection

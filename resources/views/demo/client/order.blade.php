@@ -69,7 +69,7 @@
         @if ($order->processing_note)
             <div class="mt-4 max-w-2xl border-l-2 border-slate-300 pl-4 text-sm leading-relaxed text-slate-600">
                 <div class="text-xs text-slate-500">Примечание к заказу</div>
-                {{ $order->processing_note }}
+                <div class="whitespace-pre-line">{{ $order->processing_note }}</div>
             </div>
         @endif
     </div>

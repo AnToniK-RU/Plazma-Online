@@ -31,6 +31,9 @@ Route::prefix('demo')->group(function () {
     Route::post('/manager/orders/{order:number}/payment-status', [ManagerOrderController::class, 'updatePayment'])
         ->name('demo.manager.order.payment');
 
+    Route::post('/manager/orders/{order:number}/note', [ManagerOrderController::class, 'updateNote'])
+        ->name('demo.manager.order.note');
+
     // scopeBindings(): позиция ищется только среди позиций этого заказа, иначе 404.
     Route::post('/manager/orders/{order:number}/items/{item}', [ManagerOrderController::class, 'updateItem'])
         ->scopeBindings()

@@ -102,6 +102,7 @@ class ManagerOrderController extends Controller
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'unit_price' => [
                 'nullable',
+				'bail',
                 'regex:/^\d{1,7}([.,]\d{1,2})?$/',
                 function (string $attribute, mixed $value, \Closure $fail) {
                     if (Money::parse($value) === 0) {
@@ -133,5 +134,27 @@ class ManagerOrderController extends Controller
             ->to(route('demo.manager.order', $order->number) . '#item-' . $item->id)
             ->with('status', $changed ? 'Позиция сохранена.' : 'Изменений нет.')
             ->with('saved_item', $changed ? $item->id : null);
+    }
+    public function updateNote(
+        Request $request,
+        Order $order,
+        OrderWorkflowService $workflow
+    ): RedirectResponse {
+        $data = $request->validate([
+            'processing_note' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'processing_note.max' => 'Комментарий слишком длинный: не больше 1000 символов.',
+        ]);
+
+        $changed = $workflow->updateNote(
+            $order,
+            $data['processing_note'] ?? null,
+            'manager',
+            'Менеджер'
+        );
+
+        return redirect()
+            ->route('demo.manager.order', $order->number)
+            ->with('status', $changed ? 'Комментарий сохранён.' : 'Комментарий не изменился.');
     }
 }

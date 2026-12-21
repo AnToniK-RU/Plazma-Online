@@ -168,4 +168,50 @@ class OrderWorkflowService
             return $order->fresh();
         });
     }
+    /**
+     * Сохраняет комментарий менеджера для клиента (поле processing_note).
+     * Пустой текст удаляет комментарий. Если текст не изменился, версия и история не трогаются.
+     *
+     * @return bool true, если комментарий изменился
+     */
+    public function updateNote(
+        Order $order,
+        ?string $note,
+        string $actorType = 'manager',
+        ?string $actorLabel = null
+    ): bool {
+        if ($note !== null) {
+            $note = trim(str_replace(["\r\n", "\r"], "\n", $note));
+            $note = $note === '' ? null : $note;
+        }
+
+        return DB::transaction(function () use ($order, $note, $actorType, $actorLabel) {
+            $order = Order::query()->lockForUpdate()->findOrFail($order->id);
+
+            $old = $order->processing_note;
+
+            if ($old === $note) {
+                return false;
+            }
+
+            $order->processing_note = $note;
+            $order->version++;
+            $order->save();
+
+            $order->events()->create([
+                'event_type' => 'note_updated',
+                'description' => match (true) {
+                    $note === null => 'Комментарий менеджера удалён.',
+                    $old === null => 'Менеджер добавил комментарий.',
+                    default => 'Менеджер изменил комментарий.',
+                },
+                'old_values' => ['processing_note' => $old],
+                'new_values' => ['processing_note' => $note],
+                'actor_type' => $actorType,
+                'actor_label' => $actorLabel,
+            ]);
+
+            return true;
+        });
+    }
 }

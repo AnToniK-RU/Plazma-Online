@@ -21,6 +21,9 @@
                 $from = $meta ? $label($meta[0], $event->old_values[$meta[1]] ?? null) : null;
                 $to = $meta ? $label($meta[0], $event->new_values[$meta[1]] ?? null) : null;
                 $actor = $event->actor_label ?: ($actors[$event->actor_type] ?? null);
+                $noteText = $event->event_type === 'note_updated'
+                    ? ($event->new_values['processing_note'] ?? null)
+                    : null;
             @endphp
 
             <li class="relative pl-6">
@@ -30,6 +33,10 @@
 
                 @if ($from && $to)
                     <div class="mt-0.5 text-sm text-slate-700">{{ $from }} → {{ $to }}</div>
+                @endif
+
+                @if ($noteText)
+                    <div class="mt-1 whitespace-pre-line border-l-2 border-slate-300 pl-3 text-sm text-slate-600">{{ $noteText }}</div>
                 @endif
 
                 <div class="mt-0.5 text-xs text-slate-500">

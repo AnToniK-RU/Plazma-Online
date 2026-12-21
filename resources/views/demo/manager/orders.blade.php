@@ -3,11 +3,54 @@
 @section('title', 'Заказы — Plazma')
 
 @section('content')
+@php
+    $select = 'mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600';
+    $filtered = $filterProcessing !== null || $filterPayment !== null;
+@endphp
+
 <div class="mb-8">
     <div class="text-sm text-slate-500">Рабочее пространство</div>
     <h1 class="mt-1 text-3xl font-bold">Заказы</h1>
     <p class="mt-2 text-slate-600">Все заказы клиентов</p>
 </div>
+
+<form method="GET" action="{{ route('demo.manager.orders') }}"
+      class="mb-4 flex flex-wrap items-end gap-4">
+    <label class="block">
+        <span class="text-xs text-slate-600">Обработка</span>
+        <select name="processing" class="{{ $select }}">
+            <option value="">Все</option>
+            @foreach (config('plazma.processing_statuses') as $code => $status)
+                <option value="{{ $code }}" @selected($filterProcessing === $code)>{{ $status['label'] }}</option>
+            @endforeach
+        </select>
+    </label>
+
+    <label class="block">
+        <span class="text-xs text-slate-600">Оплата</span>
+        <select name="payment" class="{{ $select }}">
+            <option value="">Все</option>
+            @foreach (config('plazma.payment_statuses') as $code => $status)
+                <option value="{{ $code }}" @selected($filterPayment === $code)>{{ $status['label'] }}</option>
+            @endforeach
+        </select>
+    </label>
+
+    <div class="flex items-center gap-3">
+        <button type="submit"
+                class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
+            Показать
+        </button>
+
+        @if ($filtered)
+            <a href="{{ route('demo.manager.orders') }}" class="text-sm text-slate-600 hover:text-blue-700">
+                Сбросить
+            </a>
+        @endif
+    </div>
+</form>
+
+<p class="mb-3 text-sm text-slate-500">Показано: {{ $orders->count() }} из {{ $totalOrders }}</p>
 
 <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
     <div class="overflow-x-auto">
@@ -60,7 +103,7 @@
                 @empty
                     <tr>
                         <td colspan="6" class="px-5 py-10 text-center text-slate-500">
-                            Заказов пока нет.
+                            {{ $filtered ? 'Нет заказов с выбранными статусами.' : 'Заказов пока нет.' }}
                         </td>
                     </tr>
                 @endforelse
